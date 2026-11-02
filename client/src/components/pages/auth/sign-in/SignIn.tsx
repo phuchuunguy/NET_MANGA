@@ -122,7 +122,7 @@ const SignIn = () => {
           size="large"
           style={{ width: "100%" }}
           onClick={() =>
-            signIn("google", { callbackUrl: "http://localhost:3000/" })
+            signIn("google", { callbackUrl: "/" })
           }
         >
           Đăng nhập với Google

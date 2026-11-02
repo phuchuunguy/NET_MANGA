@@ -11,7 +11,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-const ModalActionsNotification = () => {
+const ModalActionsNotification = ({
+  onChanged,
+}: {
+  onChanged?: () => void | Promise<void>;
+}) => {
   const { showModalActionsNotification } = useSelector(
     (state: RootState) => state.system
   );
@@ -67,8 +71,6 @@ const ModalActionsNotification = () => {
       );
 
       form.resetFields();
-
-      socket.emit("new-notification");
     } else if (action === "update") {
       response = await updateNotification(
         dataUpdate.id,
@@ -83,8 +85,9 @@ const ModalActionsNotification = () => {
       message.success(response?.message);
       handleCancel();
       router.refresh();
+      await onChanged?.();
 
-      socket.emit("update-notification");
+      socket.emit(action === "create" ? "new-notification" : "update-notification");
     } else {
       message.error(response?.message);
     }

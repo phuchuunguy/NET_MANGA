@@ -44,13 +44,20 @@ const ReadComic = () => {
         dispatch(fetchImageComic({ id: params?.id as string })),
       ]);
 
+      const infoPayload = resInfo.payload as
+        | { status?: string; data?: { item?: any } }
+        | undefined;
+      const imagesPayload = resImages.payload as
+        | { status?: string; data?: { item?: any } }
+        | undefined;
+
       if (
-        resInfo.payload?.status === "success" &&
-        resImages.payload?.status === "success" &&
+        infoPayload?.status === "success" &&
+        imagesPayload?.status === "success" &&
         savingHistory
       ) {
-        const dataComicInfo = resInfo?.payload?.data?.item;
-        const dataChapterComic = resImages?.payload?.data?.item;
+        const dataComicInfo = infoPayload.data?.item;
+        const dataChapterComic = imagesPayload.data?.item;
 
         const { slug, name, thumb_url } = dataComicInfo;
         const { chapter_name, id } = dataChapterComic;

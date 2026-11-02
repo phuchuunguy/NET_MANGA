@@ -9,6 +9,10 @@ const DisplayNotification = ({ children }: { children: React.ReactNode }) => {
   const { data: session } = useSession();
 
   useEffect(() => {
+    if (!session?.user?.id) return;
+    if (socket.connected) return;
+    socket.connect();
+
     socket.on("refresh-notifications", (res) => {
       if (res?.action === "new-notification") {
         message.info(res?.message);
@@ -30,6 +34,7 @@ const DisplayNotification = ({ children }: { children: React.ReactNode }) => {
     return () => {
       socket.off("refresh-notifications");
       socket.off("new-notification");
+      socket.disconnect();
     };
   }, [session]);
 

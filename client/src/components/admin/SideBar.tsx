@@ -2,6 +2,7 @@
 
 import {
   CommentOutlined,
+  DashboardOutlined,
   ExceptionOutlined,
   HomeOutlined,
   LogoutOutlined,
@@ -15,7 +16,12 @@ import { usePathname } from "next/navigation";
 
 const Links = [
   {
-    label: "Trang chủ",
+    label: "Tổng quan",
+    href: "/bang-dieu-khien",
+    icon: <DashboardOutlined />,
+  },
+  {
+    label: "Trang người dùng",
     href: "/",
     icon: <HomeOutlined />,
   },
@@ -56,7 +62,11 @@ const SideBar = () => {
             <Link
               href={link.href}
               className={`${
-                pathname === link.href
+                (link.href === "/bang-dieu-khien"
+                  ? pathname === link.href
+                  : link.href === "/"
+                    ? false
+                    : pathname.startsWith(link.href))
                   ? "bg-[#13c2c2] text-gray-50 "
                   : "text-gray-800 "
               } font-medium flex items-center gap-3 text-base 

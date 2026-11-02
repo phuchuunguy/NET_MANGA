@@ -67,7 +67,7 @@ export const SessionInfo = ({ data }: any) => {
         <Image
           onError={({ currentTarget }) => {
             currentTarget.onerror = null;
-            currentTarget.src = "/error-img.png";
+            currentTarget.src = "/images/error-img.png";
           }}
           style={{ borderRadius: "8px", border: "1px solid #f0f0f0" }}
           src={data?.thumb_url ?? "/images/error-img.png"}

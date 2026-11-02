@@ -24,9 +24,10 @@ type ChapterPageData = {
 };
 
 const API_PATH = "/api/mangadex";
-const COVER_BASE = "https://uploads.mangadex.org/covers";
+const COVER_BASE = "/api/mangadex-cover?path=";
 const API_KEYWORD = "endpoint";
-const DEFAULT_LANGUAGE = "vi";
+const DEFAULT_LANGUAGE: string = "vi";
+const browserCache = new Map<string, unknown>();
 
 function localizeQuery(endpoint: string, params: URLSearchParams) {
   params.set(API_KEYWORD, endpoint);
@@ -34,14 +35,18 @@ function localizeQuery(endpoint: string, params: URLSearchParams) {
 }
 
 async function mangaDexFetch<T>(endpoint: string, params = new URLSearchParams()): Promise<T> {
-  const response = await fetch(localizeQuery(endpoint, params), {
+  const url = localizeQuery(endpoint, params);
+  if (browserCache.has(url)) return browserCache.get(url) as T;
+  const response = await fetch(url, {
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {
     const message = await response.text();
     throw new Error(`MangaDex ${response.status}: ${message}`);
   }
-  return response.json() as Promise<T>;
+  const result = await response.json() as T;
+  browserCache.set(url, result);
+  return result;
 }
 
 function translatedText(value?: Record<string, string> | null): string {
@@ -56,7 +61,9 @@ function relationship(entity: MangaDexEntity, type: string) {
 function coverFilename(entity: MangaDexEntity): string | undefined {
   const cover = relationship(entity, "cover_art");
   const fileName = cover?.attributes?.fileName;
-  if (cover?.id && fileName) return `${COVER_BASE}/${entity.id}/${fileName}.256.jpg`;
+  if (cover?.id && fileName) {
+    return `${COVER_BASE}${encodeURIComponent(`${entity.id}/${fileName}`)}&size=256`;
+  }
   return undefined;
 }
 

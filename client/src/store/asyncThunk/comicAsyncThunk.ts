@@ -47,6 +47,7 @@ async function getComicInfo(slug: string) {
         chaptersLatest: chapters.length ? [chapters[chapters.length - 1]] : [],
       },
       breadCrumb: [{ name: manga.name }],
+      seoOnPage: null,
     },
   };
 }

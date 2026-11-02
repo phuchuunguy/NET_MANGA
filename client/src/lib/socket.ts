@@ -1,3 +1,7 @@
 import { io } from "socket.io-client";
 
-export const socket = io(process.env.NEXT_PUBLIC_BACKEND_URL);
+export const socket = io(process.env.NEXT_PUBLIC_BACKEND_URL, {
+  autoConnect: false,
+  reconnection: false,
+  transports: ["websocket", "polling"],
+});

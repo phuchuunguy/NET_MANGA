@@ -18,7 +18,13 @@ import {
 import { socket } from "@/lib/socket";
 import ActionsNotification from "./ActionsNotification";
 
-const TableNotification = ({ data }: { data: any }) => {
+const TableNotification = ({
+  data,
+  onChanged,
+}: {
+  data: any;
+  onChanged?: () => void | Promise<void>;
+}) => {
   const { data: sesstion }: any = useSession();
   const router = useRouter();
   const [loadingId, setLoadingId] = useState("");
@@ -95,6 +101,7 @@ const TableNotification = ({ data }: { data: any }) => {
     if (response?.status === "success") {
       message.success(response?.message);
       router.refresh();
+      await onChanged?.();
 
       socket.emit("delete-notification");
     } else {

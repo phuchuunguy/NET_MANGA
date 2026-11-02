@@ -26,7 +26,7 @@ import ModalComment from "./modals/ModalComment";
 import ModalUserFeedback from "./modals/ModalUserFeedback";
 import ModalUpgradeLevelVip from "./modals/modal-upgrade-level-vip/ModalUpgradeLevelVip";
 import FloatButtonGroup from "./FloatButtonGroup";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { message } from "antd";
 import RefreshSesstion from "./RefreshSesstion";
 
@@ -52,11 +52,6 @@ const App = ({ children }: { children: React.ReactNode }) => {
         message.error(
           "Toang rồi ní ơi! Không lấy được thông tin tài khoản! 😭"
         );
-
-        setTimeout(async () => {
-          await message.info("Đang đăng xuất ...");
-          signOut({ callbackUrl: "/" });
-        }, 2000);
       } else {
         if (displayGreetings) {
           message.success(`Xin chào, ${sesstion?.user?.name}!`);

@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 const adminPaths = [
+  "/bang-dieu-khien",
   "/bang-dieu-khien/quan-ly-binh-luan",
   "/bang-dieu-khien/quan-ly-thong-bao",
   "/bang-dieu-khien/quan-ly-nguoi-dung",
+  "/bang-dieu-khien/quan-ly-phan-hoi",
 ];
 
 const protectedPaths = ["/kho-luu-tru", "/lich-su-da-xem", ...adminPaths];
@@ -16,17 +18,21 @@ export async function middleware(request: NextRequest) {
   const token = await getToken({
     req: request,
     secret: process.env.NEXTAUTH_SECRET,
-    cookieName:
-      process.env.NODE_ENV === "development"
-        ? "authjs.session-token"
-        : "__Secure-authjs.session-token",
+    secureCookie: request.nextUrl.protocol === "https:",
   });
 
   // Kiểm tra path trang có nhân động
   const isProfilePath = pathname.startsWith("/trang-ca-nhan");
 
+  const isAdminPath = adminPaths.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  );
+
   // Nếu không có token và yêu cầu truy cập vào trang bảo vệ
-  if (!token && (protectedPaths.includes(pathname) || isProfilePath)) {
+  if (
+    !token &&
+    (protectedPaths.includes(pathname) || isAdminPath || isProfilePath)
+  ) {
     return NextResponse.redirect(new URL("/auth/sign-in", request.url));
   }
 
@@ -35,7 +41,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Nếu có token và đang truy cập vào adminPaths, kiểm tra quyền truy cập
-  if (token && adminPaths.includes(pathname)) {
+  if (token && isAdminPath) {
     if (token.role === "admin") {
       return NextResponse.next();
     } else if (token.role === "user") {

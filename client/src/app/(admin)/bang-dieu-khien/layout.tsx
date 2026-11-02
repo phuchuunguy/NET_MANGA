@@ -5,11 +5,13 @@ import { Col, Row } from "antd";
 const DashBoard = ({ children }: { children: React.ReactNode }) => {
   return (
     <Layout>
-      <Row gutter={[32, 32]}>
-        <Col xs={24} sm={24} md={24} lg={5}>
-          <SideBar />
+      <Row gutter={[24, 24]}>
+        <Col xs={24} md={7} lg={5} xl={4}>
+          <div className="md:sticky md:top-24">
+            <SideBar />
+          </div>
         </Col>
-        <Col xs={24} sm={24} md={24} lg={19}>
+        <Col xs={24} md={17} lg={19} xl={20}>
           {children}
         </Col>
       </Row>
