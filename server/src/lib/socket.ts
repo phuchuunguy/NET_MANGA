@@ -96,7 +96,7 @@ const initSocketIO = (io: Server) => {
         message: "Bạn vừa nhận được thông báo mới!!!",
       });
 
-      io.emit("refresh-sesstion", {
+      io.emit("refresh-session", {
         userId: data?.userId,
         role: data?.role,
       });
@@ -113,7 +113,7 @@ const initSocketIO = (io: Server) => {
         message: "Bạn vừa nhận được thông báo mới!!!",
       });
 
-      io.emit("refresh-sesstion", {
+      io.emit("refresh-session", {
         userId: data?.userId,
         type: "update-ranking",
       });

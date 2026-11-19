@@ -27,7 +27,7 @@ const RefreshComments = ({ children }: { children: React.ReactNode }) => {
       }
     });
 
-    socket.on("refresh-sesstion", (res) => {
+    socket.on("refresh-session", (res) => {
       const isExist = items?.some((item) => item.user_id === res?.userId);
 
       if (isExist) {
@@ -37,7 +37,7 @@ const RefreshComments = ({ children }: { children: React.ReactNode }) => {
 
     return () => {
       socket.off("refresh-comments");
-      socket.off("refresh-sesstion");
+      socket.off("refresh-session");
     };
   }, [session]);
 

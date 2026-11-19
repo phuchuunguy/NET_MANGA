@@ -29,13 +29,13 @@ const Rankings = () => {
   };
 
   useEffect(() => {
-    socket.on("refresh-sesstion", (res) => {
+    socket.on("refresh-session", (res) => {
       if (res?.type === "update-ranking") {
         fetchData();
         message.info("Bảng xếp hạng vừa được cập nhật");
       }
     });
-    return () => { socket.off("refresh-sesstion"); };
+    return () => { socket.off("refresh-session"); };
   }, [sesstion]);
 
   return (

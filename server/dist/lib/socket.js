@@ -75,7 +75,7 @@ const initSocketIO = (io) => {
                 userId: data === null || data === void 0 ? void 0 : data.userId,
                 message: "Bạn vừa nhận được thông báo mới!!!",
             });
-            io.emit("refresh-sesstion", {
+            io.emit("refresh-session", {
                 userId: data === null || data === void 0 ? void 0 : data.userId,
                 role: data === null || data === void 0 ? void 0 : data.role,
             });
@@ -89,7 +89,7 @@ const initSocketIO = (io) => {
                 userId: data === null || data === void 0 ? void 0 : data.userId,
                 message: "Bạn vừa nhận được thông báo mới!!!",
             });
-            io.emit("refresh-sesstion", {
+            io.emit("refresh-session", {
                 userId: data === null || data === void 0 ? void 0 : data.userId,
                 type: "update-ranking",
             });

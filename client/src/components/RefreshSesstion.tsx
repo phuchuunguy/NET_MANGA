@@ -15,7 +15,7 @@ const RefreshSesstion = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
 
   useEffect(() => {
-    socket.on("refresh-sesstion", async (res) => {
+    socket.on("refresh-session", async (res) => {
       if (session?.user?.id === res?.userId) {
         await update();
         dispatch(setDisplayGreetings(false));
@@ -30,7 +30,7 @@ const RefreshSesstion = ({ children }: { children: React.ReactNode }) => {
     });
 
     return () => {
-      socket.off("refresh-sesstion");
+      socket.off("refresh-session");
     };
   }, [session]);
 
