@@ -4,12 +4,28 @@ import { formatDate } from "@/lib/utils";
 import { RootState } from "@/store/store";
 import Link from "next/link";
 import { useSelector } from "react-redux";
+import { useRouter } from "next/navigation";
+import { prefetchManga } from "@/lib/mangadex";
+import {
+  cancelHoverPrefetch,
+  scheduleHoverPrefetch,
+} from "@/lib/hover-prefetch";
 import EmptyData from "../common/EmptyData";
 import { FireOutlined } from "@ant-design/icons";
 import { Divider } from "antd";
 
 const ComicSuggesion = ({ title }: { title: string }) => {
   const { items } = useSelector((state: RootState) => state.comic.comicDetail);
+  const router = useRouter();
+
+  const prefetchDetail = (slug?: string) => {
+    if (!slug) return;
+    const href = `/thong-tin-truyen/${slug}`;
+    router.prefetch(href);
+    void prefetchManga(slug).catch((error) => {
+      console.warn("Unable to prefetch manga details:", error);
+    });
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -23,7 +39,16 @@ const ComicSuggesion = ({ title }: { title: string }) => {
       <div className="flex flex-col gap-4">
         {items.slice(0, 12)?.map((item: any, index: number) => (
           <Link
+            prefetch={false}
             href={`/thong-tin-truyen/${item?.slug}`}
+            onMouseEnter={(event) =>
+              scheduleHoverPrefetch(event.currentTarget, () =>
+                prefetchDetail(item?.slug)
+              )
+            }
+            onMouseLeave={(event) => cancelHoverPrefetch(event.currentTarget)}
+            onFocus={() => prefetchDetail(item?.slug)}
+            onTouchStart={() => prefetchDetail(item?.slug)}
             key={index}
             className="flex gap-2 group"
           >

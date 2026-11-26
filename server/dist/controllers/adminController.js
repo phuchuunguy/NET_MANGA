@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.markUserCommentAsSpam = exports.updateVipLevels = exports.updateUserRole = exports.getAllFeedbacks = exports.getAllVipLevels = exports.getAllNotifications = exports.getAllComments = exports.getAllUsers = void 0;
+exports.deleteCommentAsAdmin = exports.markUserCommentAsSpam = exports.updateVipLevels = exports.updateUserRole = exports.getAllFeedbacks = exports.getAllVipLevels = exports.getAllNotifications = exports.getAllComments = exports.getAllUsers = void 0;
 const adminService_1 = require("../services/adminService");
 const vipLevelService_1 = require("../services/vipLevelService");
 const define_1 = require("../lib/define");
@@ -124,3 +124,31 @@ const markUserCommentAsSpam = (req, res) => __awaiter(void 0, void 0, void 0, fu
     }
 });
 exports.markUserCommentAsSpam = markUserCommentAsSpam;
+const deleteCommentAsAdmin = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { id } = req.params;
+        const { userId } = req.body;
+        if (!id || !userId) {
+            return res.status(400).json({
+                status: "error",
+                message: "Comment ID and admin user ID are required!",
+            });
+        }
+        const response = yield (0, adminService_1.handleDeleteCommentAsAdmin)(id, userId);
+        const isServerError = "error_code" in response &&
+            response.error_code === define_1.error_server.error_code;
+        const statusCode = (response === null || response === void 0 ? void 0 : response.status) === "success"
+            ? 200
+            : isServerError
+                ? 500
+                : (response === null || response === void 0 ? void 0 : response.message) === "Bạn không có quyền xóa bình luận."
+                    ? 403
+                    : 404;
+        return res.status(statusCode).json(response);
+    }
+    catch (error) {
+        console.log(error);
+        return res.status(500).json(define_1.error_server);
+    }
+});
+exports.deleteCommentAsAdmin = deleteCommentAsAdmin;

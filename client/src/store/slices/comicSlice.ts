@@ -2,7 +2,9 @@ import { createSlice } from "@reduxjs/toolkit";
 import {
   fetchCategorys,
   fetchComicDetail,
+  fetchComicChapters,
   fetchComicInfo,
+  fetchComicSummary,
   fetchComicSlide,
   fetchCompletedComic,
   fetchImageComic,
@@ -63,6 +65,7 @@ export interface ComicState {
     breadCrumb: any[];
     seoOnPage: any;
     loading: boolean;
+    chaptersLoading: boolean;
   };
   imagesComic: {
     item: any;
@@ -103,10 +106,11 @@ const initialState: ComicState = {
     loading: false,
   },
   comicInfo: {
-    items: {},
+    items: null,
     breadCrumb: [],
     seoOnPage: {},
     loading: false,
+    chaptersLoading: false,
   },
   searchComic: {
     items: [],
@@ -121,7 +125,7 @@ const initialState: ComicState = {
     loading: true,
   },
   imagesComic: {
-    item: {},
+    item: null,
     loading: true,
   },
 };
@@ -222,15 +226,53 @@ export const comicSlice = createSlice({
       // Dữ liệu thông tin truyện
       .addCase(fetchComicInfo.pending, (state) => {
         state.comicInfo.loading = true;
+        state.comicInfo.chaptersLoading = true;
       })
       .addCase(fetchComicInfo.fulfilled, (state, action) => {
         state.comicInfo.loading = false;
+        state.comicInfo.chaptersLoading = false;
         state.comicInfo.items = action.payload?.data?.item;
         state.comicInfo.seoOnPage = action.payload?.data?.seoOnPage;
         state.comicInfo.breadCrumb = action.payload?.data?.breadCrumb;
       })
       .addCase(fetchComicInfo.rejected, (state) => {
         state.comicInfo.loading = false;
+        state.comicInfo.chaptersLoading = false;
+      })
+
+      .addCase(fetchComicSummary.pending, (state) => {
+        state.comicInfo.loading = true;
+        state.comicInfo.chaptersLoading = true;
+        state.comicInfo.items = null;
+      })
+      .addCase(fetchComicSummary.fulfilled, (state, action) => {
+        state.comicInfo.loading = false;
+        state.comicInfo.items = action.payload.data.item;
+        state.comicInfo.breadCrumb = action.payload.data.breadCrumb;
+        state.comicInfo.seoOnPage = action.payload.data.seoOnPage;
+      })
+      .addCase(fetchComicSummary.rejected, (state) => {
+        state.comicInfo.loading = false;
+        state.comicInfo.chaptersLoading = false;
+      })
+      .addCase(fetchComicChapters.pending, (state, action) => {
+        if (state.comicInfo.items?.id === action.meta.arg.slug) {
+          state.comicInfo.chaptersLoading = true;
+        }
+      })
+      .addCase(fetchComicChapters.fulfilled, (state, action) => {
+        if (state.comicInfo.items?.id !== action.meta.arg.slug) return;
+        const chapters = action.payload.chapters;
+        state.comicInfo.items.chapters = [{ server_data: chapters }];
+        state.comicInfo.items.chaptersLatest = chapters.length
+          ? [chapters[chapters.length - 1]]
+          : [];
+        state.comicInfo.chaptersLoading = false;
+      })
+      .addCase(fetchComicChapters.rejected, (state, action) => {
+        if (state.comicInfo.items?.id === action.meta.arg.slug) {
+          state.comicInfo.chaptersLoading = false;
+        }
       })
 
       // Dữ liệu tìm kiếm truyện
@@ -266,6 +308,7 @@ export const comicSlice = createSlice({
       // Dữ liệu ảnh truyện
       .addCase(fetchImageComic.pending, (state) => {
         state.imagesComic.loading = true;
+        state.imagesComic.item = null;
       })
       .addCase(fetchImageComic.fulfilled, (state, action) => {
         state.imagesComic.loading = false;

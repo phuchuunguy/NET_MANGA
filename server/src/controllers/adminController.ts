@@ -4,6 +4,7 @@ import {
   handleGetAllFeedbacks,
   handleGetAllNotifications,
   handleGetAllUsers,
+  handleDeleteCommentAsAdmin,
   handleMarkUserCommentAsSpam,
   handleUpdateUserRole,
   handleUpdateVipLevels,
@@ -146,6 +147,40 @@ export const markUserCommentAsSpam = async (
     const response = await handleMarkUserCommentAsSpam(id);
 
     return res.status(200).json(response);
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json(error_server);
+  }
+};
+
+export const deleteCommentAsAdmin = async (
+  req: Request,
+  res: Response
+): Promise<any> => {
+  try {
+    const { id } = req.params;
+    const { userId } = req.body;
+
+    if (!id || !userId) {
+      return res.status(400).json({
+        status: "error",
+        message: "Comment ID and admin user ID are required!",
+      });
+    }
+
+    const response = await handleDeleteCommentAsAdmin(id, userId);
+    const isServerError =
+      "error_code" in response &&
+      response.error_code === error_server.error_code;
+    const statusCode =
+      response?.status === "success"
+        ? 200
+        : isServerError
+          ? 500
+          : response?.message === "Bạn không có quyền xóa bình luận."
+            ? 403
+            : 404;
+    return res.status(statusCode).json(response);
   } catch (error) {
     console.log(error);
     return res.status(500).json(error_server);

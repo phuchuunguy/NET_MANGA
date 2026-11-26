@@ -52,6 +52,33 @@ async function getComicInfo(slug: string) {
   };
 }
 
+export const fetchComicSummary = createAsyncThunk(
+  "users/fetchComicSummary",
+  async ({ slug }: ComicInfo) => {
+    const manga = await getMangaById(slug);
+    return {
+      status: "success",
+      data: {
+        item: {
+          ...manga,
+          chapters: [{ server_data: [] }],
+          chaptersLatest: [],
+        },
+        breadCrumb: [{ name: manga.name }],
+        seoOnPage: null,
+      },
+    };
+  }
+);
+
+export const fetchComicChapters = createAsyncThunk(
+  "users/fetchComicChapters",
+  async ({ slug }: ComicInfo) => ({
+    slug,
+    chapters: (await getMangaChapters(slug)).items,
+  })
+);
+
 export const fetchCategorys = createAsyncThunk(
   "users/fetchCategorys",
   async () => {

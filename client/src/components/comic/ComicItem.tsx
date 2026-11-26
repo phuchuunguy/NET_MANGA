@@ -3,14 +3,20 @@
 import type { ComicItemProps } from "@/lib/types";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Typography } from "antd";
 import { DeleteOutlined, EyeOutlined } from "@ant-design/icons";
+import { prefetchChapter, prefetchManga } from "@/lib/mangadex";
+import {
+  cancelHoverPrefetch,
+  scheduleHoverPrefetch,
+} from "@/lib/hover-prefetch";
 
 const ComicItem = ({ data, onClickDelete, loading }: ComicItemProps) => {
   const [imageSrc, setImageSrc] = useState<string>("");
   const pathname = usePathname();
+  const router = useRouter();
 
   const chapterName =
     data?.chaptersLatest?.[0]?.chapter_name ?? data?.chapter_name;
@@ -27,6 +33,31 @@ const ComicItem = ({ data, onClickDelete, loading }: ComicItemProps) => {
     ? `Chương ${chapterName}`
     : statusLabels[data?.status] ?? "MangaDex";
   const link = `/dang-xem/${data?.slug}/${chapterId}`;
+  const detailHref = `/thong-tin-truyen/${data?.slug}`;
+
+  const prefetchDetail = () => {
+    router.prefetch(detailHref);
+    if (data?.slug) {
+      void prefetchManga(data.slug).catch((error) => {
+        console.warn("Unable to prefetch manga details:", error);
+      });
+    }
+  };
+
+  const prefetchRead = () => {
+    if (!chapterId) {
+      prefetchDetail();
+      return;
+    }
+
+    router.prefetch(link);
+    void Promise.all([
+      prefetchManga(data?.slug),
+      prefetchChapter(chapterId),
+    ]).catch((error) => {
+      console.warn("Unable to prefetch chapter:", error);
+    });
+  };
 
   useEffect(() => {
     if (data?.thumb_url) {
@@ -51,7 +82,14 @@ const ComicItem = ({ data, onClickDelete, loading }: ComicItemProps) => {
     >
       <div className="relative group overflow-hidden w-full">
         <Link
-          href={`/thong-tin-truyen/${data?.slug}`}
+          prefetch={false}
+          href={detailHref}
+          onMouseEnter={(event) =>
+            scheduleHoverPrefetch(event.currentTarget, prefetchDetail)
+          }
+          onMouseLeave={(event) => cancelHoverPrefetch(event.currentTarget)}
+          onFocus={prefetchDetail}
+          onTouchStart={prefetchDetail}
           className="relative block"
         >
           <figure className="relative xl:h-[260px] 2xl:h-[240px] h-[260px] block rounded-lg overflow-hidden border border-[#f2f2f2]">
@@ -85,7 +123,17 @@ const ComicItem = ({ data, onClickDelete, loading }: ComicItemProps) => {
         )}
 
         <div className="absolute lg:top-full top-[72%] flex justify-center gap-2 left-[12px] right-[12px] lg:opacity-0 group-hover:opacity-100 rounded-xl transition-all lg:group-hover:top-[70%]">
-          <Link href={chapterId ? link : `/thong-tin-truyen/${data?.slug}`} className="w-full">
+          <Link
+            prefetch={false}
+            href={chapterId ? link : `/thong-tin-truyen/${data?.slug}`}
+            onMouseEnter={(event) =>
+              scheduleHoverPrefetch(event.currentTarget, prefetchRead)
+            }
+            onMouseLeave={(event) => cancelHoverPrefetch(event.currentTarget)}
+            onFocus={prefetchRead}
+            onTouchStart={prefetchRead}
+            className="w-full"
+          >
             <Button
               className="w-full"
               type="link"

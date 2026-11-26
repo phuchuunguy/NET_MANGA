@@ -12,6 +12,7 @@ route.get("/vip-levels", adminController_1.getAllVipLevels);
 route.get("/comments", adminController_1.getAllComments);
 route.get("/feedbacks", adminController_1.getAllFeedbacks);
 route.get("/notifications", adminController_1.getAllNotifications);
+route.delete("/comment/:id", adminController_1.deleteCommentAsAdmin);
 route.post("/notification", notificationController_1.createNotification);
 route.delete("/notification", notificationController_1.deleteNotification);
 route.put("/notification/:id", notificationController_1.updateNotification);

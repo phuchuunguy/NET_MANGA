@@ -9,6 +9,12 @@ import EmptyData from "../../common/EmptyData";
 import { setShowModalSearch } from "@/store/slices/systemSlice";
 import { SearchOutlined } from "@ant-design/icons";
 import { Typography } from "antd";
+import { useRouter } from "next/navigation";
+import { prefetchManga } from "@/lib/mangadex";
+import {
+  cancelHoverPrefetch,
+  scheduleHoverPrefetch,
+} from "@/lib/hover-prefetch";
 
 const SearchPreview = ({
   keyword,
@@ -21,6 +27,16 @@ const SearchPreview = ({
     (state: RootState) => state.comic.searchComicPreview
   );
   const dispatch: AppDispatch = useDispatch();
+  const router = useRouter();
+
+  const prefetchDetail = (slug?: string) => {
+    if (!slug) return;
+    const href = `/thong-tin-truyen/${slug}`;
+    router.prefetch(href);
+    void prefetchManga(slug).catch((error) => {
+      console.warn("Unable to prefetch manga details:", error);
+    });
+  };
 
   if (keyword.trim() === "") return null;
 
@@ -47,8 +63,17 @@ const SearchPreview = ({
         {items?.slice(0, 10)?.map((item: any, index: number) => (
           <li key={index} onClick={() => dispatch(setShowModalSearch(false))}>
             <Link
+              prefetch={false}
               onClick={() => setKeyword("")}
               href={`/thong-tin-truyen/${item?.slug}`}
+              onMouseEnter={(event) =>
+                scheduleHoverPrefetch(event.currentTarget, () =>
+                  prefetchDetail(item?.slug)
+                )
+              }
+              onMouseLeave={(event) => cancelHoverPrefetch(event.currentTarget)}
+              onFocus={() => prefetchDetail(item?.slug)}
+              onTouchStart={() => prefetchDetail(item?.slug)}
               key={index}
               className="flex gap-2 group rounded-lg hover:bg-slate-100 hover:text-slate-700 p-2 border border-gray-100 transition-all"
             >

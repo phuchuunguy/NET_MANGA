@@ -9,8 +9,9 @@ import { SessionInfo } from "@/components/pages/info-comic/SessionInfo";
 import SkeletonInfoPage from "@/components/skeleton/SkeletonInfoPage";
 import { randomItemFromArray } from "@/lib/utils";
 import {
+  fetchComicChapters,
   fetchComicDetail,
-  fetchComicInfo,
+  fetchComicSummary,
 } from "@/store/asyncThunk/comicAsyncThunk";
 import { AppDispatch, RootState } from "@/store/store";
 import Link from "next/link";
@@ -24,7 +25,7 @@ import Donate from "@/components/common/Donate";
 const InfoComic = () => {
   const params = useParams();
   const dispatch: AppDispatch = useDispatch();
-  const { items, breadCrumb, loading } = useSelector(
+  const { items, breadCrumb, loading, chaptersLoading } = useSelector(
     (state: RootState) => state.comic.comicInfo,
     shallowEqual
   );
@@ -39,7 +40,13 @@ const InfoComic = () => {
   ];
 
   useEffect(() => {
-    dispatch(fetchComicInfo({ slug: params?.slug as string }));
+    void dispatch(fetchComicSummary({ slug: params?.slug as string })).then(
+      (result) => {
+        if (result.meta.requestStatus === "fulfilled") {
+          void dispatch(fetchComicChapters({ slug: params?.slug as string }));
+        }
+      }
+    );
   }, [params?.slug]);
 
   useEffect(() => {
@@ -74,7 +81,7 @@ const InfoComic = () => {
       <Row gutter={[32, 32]} style={{ marginTop: "32px" }}>
         <Col lg={24} xl={18} md={24} sm={24} xs={24}>
           <SessionInfo data={items} />
-          <SessionChapter data={items} />
+          <SessionChapter data={items} loading={chaptersLoading} />
 
           <div className="mt-12">
             <Donate />

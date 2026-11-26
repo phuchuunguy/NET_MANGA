@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.handleMarkUserCommentAsSpam = exports.handleUpdateVipLevels = exports.handleUpdateUserRole = exports.handleGetAllFeedbacks = exports.handleGetAllNotifications = exports.handleGetAllComments = exports.handleGetAllUsers = void 0;
+exports.handleDeleteCommentAsAdmin = exports.handleMarkUserCommentAsSpam = exports.handleUpdateVipLevels = exports.handleUpdateUserRole = exports.handleGetAllFeedbacks = exports.handleGetAllNotifications = exports.handleGetAllComments = exports.handleGetAllUsers = void 0;
 const define_1 = require("../lib/define");
 const mysql_1 = __importDefault(require("../database/mysql"));
 const handleGetAllUsers = () => __awaiter(void 0, void 0, void 0, function* () {
@@ -237,3 +237,38 @@ const handleMarkUserCommentAsSpam = (commentId) => __awaiter(void 0, void 0, voi
     }
 });
 exports.handleMarkUserCommentAsSpam = handleMarkUserCommentAsSpam;
+const handleDeleteCommentAsAdmin = (commentId, userId) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const [adminRows] = yield mysql_1.default
+            .promise()
+            .query(`SELECT users.id FROM users
+         JOIN roles ON users.role_id = roles.id
+         WHERE users.id = ? AND roles.name = 'admin'
+         LIMIT 1`, [userId]);
+        if (adminRows.length === 0) {
+            return {
+                status: "error",
+                message: "Bạn không có quyền xóa bình luận.",
+            };
+        }
+        const [result] = yield mysql_1.default
+            .promise()
+            .query(`UPDATE comments SET is_deleted = 1
+         WHERE (id = ? OR parent_comment_id = ?) AND is_deleted = 0`, [commentId, commentId]);
+        if (result.affectedRows === 0) {
+            return {
+                status: "error",
+                message: "Bình luận không tồn tại hoặc đã bị xóa.",
+            };
+        }
+        return {
+            status: "success",
+            message: "Đã xóa bình luận.",
+        };
+    }
+    catch (error) {
+        console.log(error);
+        return define_1.error_server;
+    }
+});
+exports.handleDeleteCommentAsAdmin = handleDeleteCommentAsAdmin;

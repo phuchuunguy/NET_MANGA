@@ -2,6 +2,7 @@
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
+var _a;
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const dotenv_1 = __importDefault(require("dotenv"));
@@ -15,22 +16,29 @@ const adminRouter_1 = __importDefault(require("./routes/adminRouter"));
 const mangaDexRouter_1 = __importDefault(require("./routes/mangaDexRouter"));
 const mongodb_1 = __importDefault(require("./database/mongodb"));
 const socket_1 = __importDefault(require("./lib/socket"));
+dotenv_1.default.config();
+const allowedOrigins = ((_a = process.env.CORS_ORIGIN) !== null && _a !== void 0 ? _a : "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+const localhostOrigin = allowedOrigins.find((origin) => /^http:\/\/localhost(?::\d+)?$/.test(origin));
+if (localhostOrigin) {
+    allowedOrigins.push(localhostOrigin.replace("localhost", "127.0.0.1"));
+}
 const app = (0, express_1.default)();
 const port = process.env.PORT || 8080;
 const server = http_1.default.createServer(app);
 const io = require("socket.io")(server, {
     cors: {
-        origin: process.env.CORS_ORIGIN,
+        origin: allowedOrigins,
         methods: ["GET", "POST"],
     },
 });
 // check connect database
 (0, mongodb_1.default)();
-// config .env
-dotenv_1.default.config();
 // config cors
 app.use((0, cors_1.default)({
-    origin: process.env.CORS_ORIGIN,
+    origin: allowedOrigins,
     optionsSuccessStatus: 200,
     credentials: true,
 }));

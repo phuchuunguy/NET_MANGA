@@ -21,6 +21,12 @@ const getComments = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
                 message: "ComicSlug, Limit, Page and Sort are required!",
             });
         }
+        if (sort !== "asc" && sort !== "desc") {
+            return res.status(400).json({
+                status: "error",
+                message: "Sort must be asc or desc!",
+            });
+        }
         const response = yield (0, commentService_1.handleGetComments)(req.query);
         return res.status(200).json(response);
     }
@@ -32,11 +38,18 @@ const getComments = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
 exports.getComments = getComments;
 const createComment = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { userId, content, comicSlug, comicName } = req.body;
-        if (!userId || !content || !comicSlug || !comicName) {
+        const { userId, content, comicSlug, comicName, parentCommentId } = req.body;
+        if (!userId ||
+            typeof content !== "string" ||
+            !content.trim() ||
+            !comicSlug ||
+            !comicName ||
+            (parentCommentId !== undefined &&
+                parentCommentId !== null &&
+                typeof parentCommentId !== "string")) {
             return res.status(400).json({
                 status: "error",
-                message: "User ID, Content, ComicSlug and ComicName are required!",
+                message: "User ID, Content, ComicSlug and ComicName are required, with a valid parent comment ID if replying!",
             });
         }
         const response = yield (0, commentService_1.handleCreateComment)(req.body);

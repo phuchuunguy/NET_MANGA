@@ -1,25 +1,20 @@
 "use client";
 
 import { formatDate } from "@/lib/utils";
-import { message, Table } from "antd";
+import { Button, message, Popconfirm, Table } from "antd";
 import MarkUserCommentAsSpam from "./MarkUserCommentAsSpam";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { deleteCommentAsAdmin } from "@/lib/actions/admin";
+import { useState } from "react";
 import { socket } from "@/lib/socket";
 
-const TableComments = ({ data }: { data: any }) => {
-  const router = useRouter();
-
-  useEffect(() => {
-    socket.on("refresh-table-comments", (res) => {
-      message.info(res?.message);
-      router.refresh();
-    });
-
-    return () => {
-      socket.off("refresh-table-comments");
-    };
-  }, []);
+const TableComments = ({
+  data,
+  onChanged,
+}: {
+  data: any[];
+  onChanged: () => void | Promise<void>;
+}) => {
+  const [deletingId, setDeletingId] = useState("");
 
   const dataSource = data?.map((comment: any) => {
     return {
@@ -78,7 +73,43 @@ const TableComments = ({ data }: { data: any }) => {
       dataIndex: "createdAt",
       key: "createdAt",
     },
+    {
+      title: "Hành động",
+      key: "action",
+      render: (_: any, record: any) => (
+        <Popconfirm
+          title="Xóa bình luận này?"
+          description="Bình luận sẽ bị ẩn khỏi trang truyện."
+          okText="Xóa"
+          cancelText="Hủy"
+          onConfirm={() => handleDelete(record)}
+        >
+          <Button
+            danger
+            loading={deletingId === record?.id}
+            disabled={record?.isDeleted === "Đã xóa"}
+          >
+            Xóa
+          </Button>
+        </Popconfirm>
+      ),
+    },
   ];
+
+  const handleDelete = async (record: any) => {
+    setDeletingId(record.id);
+    const response = await deleteCommentAsAdmin(record.id);
+    setDeletingId("");
+
+    if (response?.status !== "success") {
+      message.error(response?.message || "Không thể xóa bình luận.");
+      return;
+    }
+
+    message.success(response.message);
+    await onChanged();
+    socket.emit("delete-comment", { slug: record.slug });
+  };
 
   return (
     <Table

@@ -21,12 +21,14 @@ export const createComment = createAsyncThunk(
     comicSlug,
     comicName,
     chapter,
+    parentCommentId,
   }: {
     userId: string;
     content: string;
     comicSlug: string;
     comicName: string;
     chapter?: string;
+    parentCommentId?: string;
   }) => {
     const response = await axios.post("/comic/comment", {
       userId,
@@ -34,6 +36,7 @@ export const createComment = createAsyncThunk(
       comicSlug,
       comicName,
       chapter: chapter ?? null,
+      parentCommentId: parentCommentId ?? null,
     });
 
     return response;

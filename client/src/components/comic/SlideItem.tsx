@@ -1,11 +1,53 @@
 import { EyeOutlined } from "@ant-design/icons";
 import { Button, Typography } from "antd";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { prefetchChapter, prefetchManga } from "@/lib/mangadex";
+import {
+  cancelHoverPrefetch,
+  scheduleHoverPrefetch,
+} from "@/lib/hover-prefetch";
 
 const SlideItem = ({ slide }: any) => {
+  const router = useRouter();
+  const detailHref = `/thong-tin-truyen/${slide?.slug}`;
+  const chapterId =
+    slide?.chaptersLatest?.[0]?.chapter_api_data?.split("/").pop();
+  const readHref = `/dang-xem/${slide?.slug}/${chapterId}`;
+
+  const prefetchDetail = () => {
+    router.prefetch(detailHref);
+    if (slide?.slug) {
+      void prefetchManga(slide.slug).catch((error) => {
+        console.warn("Unable to prefetch manga details:", error);
+      });
+    }
+  };
+
+  const prefetchRead = () => {
+    if (!chapterId) return prefetchDetail();
+    router.prefetch(readHref);
+    void Promise.all([
+      prefetchManga(slide?.slug),
+      prefetchChapter(chapterId),
+    ]).catch((error) => {
+      console.warn("Unable to prefetch chapter:", error);
+    });
+  };
+
   return (
     <div className="relative h-[360px] group">
-      <Link href={`/thong-tin-truyen/${slide?.slug}`} className="relative">
+      <Link
+        prefetch={false}
+        href={detailHref}
+        onMouseEnter={(event) =>
+          scheduleHoverPrefetch(event.currentTarget, prefetchDetail)
+        }
+        onMouseLeave={(event) => cancelHoverPrefetch(event.currentTarget)}
+        onFocus={prefetchDetail}
+        onTouchStart={prefetchDetail}
+        className="relative"
+      >
         <img
           onError={({ currentTarget }) => {
             currentTarget.onerror = null;
@@ -22,9 +64,14 @@ const SlideItem = ({ slide }: any) => {
         </Typography.Text>
         {slide?.chaptersLatest?.[0]?.chapter_api_data && (
           <Link
-            href={`/dang-xem/${slide?.slug}/${slide?.chaptersLatest?.[0]?.chapter_api_data?.split("/").pop() ??
-              "?status=404"
-              }`}
+            prefetch={false}
+            href={readHref}
+            onMouseEnter={(event) =>
+              scheduleHoverPrefetch(event.currentTarget, prefetchRead)
+            }
+            onMouseLeave={(event) => cancelHoverPrefetch(event.currentTarget)}
+            onFocus={prefetchRead}
+            onTouchStart={prefetchRead}
             className="w-full"
           >
             <Button

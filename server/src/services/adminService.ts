@@ -245,3 +245,50 @@ export const handleMarkUserCommentAsSpam = async (commentId: string) => {
     return error_server;
   }
 };
+
+export const handleDeleteCommentAsAdmin = async (
+  commentId: string,
+  userId: string
+) => {
+  try {
+    const [adminRows]: any = await connection
+      .promise()
+      .query(
+        `SELECT users.id FROM users
+         JOIN roles ON users.role_id = roles.id
+         WHERE users.id = ? AND roles.name = 'admin'
+         LIMIT 1`,
+        [userId]
+      );
+
+    if (adminRows.length === 0) {
+      return {
+        status: "error",
+        message: "Bạn không có quyền xóa bình luận.",
+      };
+    }
+
+    const [result]: any = await connection
+      .promise()
+      .query(
+        `UPDATE comments SET is_deleted = 1
+         WHERE (id = ? OR parent_comment_id = ?) AND is_deleted = 0`,
+        [commentId, commentId]
+      );
+
+    if (result.affectedRows === 0) {
+      return {
+        status: "error",
+        message: "Bình luận không tồn tại hoặc đã bị xóa.",
+      };
+    }
+
+    return {
+      status: "success",
+      message: "Đã xóa bình luận.",
+    };
+  } catch (error) {
+    console.log(error);
+    return error_server;
+  }
+};

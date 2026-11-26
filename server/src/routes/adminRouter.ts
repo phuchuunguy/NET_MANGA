@@ -5,6 +5,7 @@ import {
   getAllNotifications,
   getAllUsers,
   getAllVipLevels,
+  deleteCommentAsAdmin,
   markUserCommentAsSpam,
   updateUserRole,
   updateVipLevels,
@@ -22,6 +23,7 @@ route.get("/vip-levels", getAllVipLevels);
 route.get("/comments", getAllComments);
 route.get("/feedbacks", getAllFeedbacks);
 route.get("/notifications", getAllNotifications);
+route.delete("/comment/:id", deleteCommentAsAdmin);
 route.post("/notification", createNotification);
 route.delete("/notification", deleteNotification);
 route.put("/notification/:id", updateNotification);

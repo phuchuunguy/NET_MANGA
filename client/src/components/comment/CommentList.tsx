@@ -41,8 +41,8 @@ const CommentList = () => {
   return (
     <>
       <ul className="flex flex-col gap-6">
-        {items?.map((comment, index) => (
-          <li key={index} className="flex gap-4">
+        {items?.map((comment) => (
+          <li key={comment.comment_id} className="flex gap-4">
             <CommentItem comment={comment} />
           </li>
         ))}

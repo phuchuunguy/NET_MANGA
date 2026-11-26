@@ -1,6 +1,8 @@
 "use server";
 
+import { auth } from "@/auth";
 import axios from "@/components/config/axios";
+import { isAxiosError } from "axios";
 
 export async function fetchAllUsers() {
   try {
@@ -144,5 +146,30 @@ export async function markUserCommentAsSpam(commentId: string) {
     return response;
   } catch (error) {
     console.log(error);
+  }
+}
+
+export async function deleteCommentAsAdmin(commentId: string) {
+  const session: any = await auth();
+  if (session?.user?.role !== "admin" || !session?.user?.id) {
+    return {
+      status: "error",
+      message: "Bạn không có quyền xóa bình luận.",
+    };
+  }
+
+  try {
+    const response: any = await axios.delete(`/admin/comment/${commentId}`, {
+      data: { userId: session.user.id },
+    });
+
+    return response;
+  } catch (error) {
+    const message =
+      isAxiosError(error) && error.response?.data?.message
+        ? error.response.data.message
+        : "Không thể xóa bình luận.";
+
+    return { status: "error", message };
   }
 }

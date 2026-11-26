@@ -57,6 +57,7 @@ export type rawDataCreateComment = {
   comicSlug: string;
   chapter: string;
   comicName: string;
+  parentCommentId?: string | null;
 };
 
 export type rawDataDeleteComment = {

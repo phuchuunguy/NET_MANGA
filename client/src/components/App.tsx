@@ -28,7 +28,7 @@ import ModalUpgradeLevelVip from "./modals/modal-upgrade-level-vip/ModalUpgradeL
 import FloatButtonGroup from "./FloatButtonGroup";
 import { useSession } from "next-auth/react";
 import { message } from "antd";
-import RefreshSesstion from "./RefreshSesstion";
+import RefreshSession from "./RefreshSession";
 
 const App = ({ children }: { children: React.ReactNode }) => {
   const dispatch: AppDispatch = useDispatch();
@@ -97,7 +97,7 @@ const App = ({ children }: { children: React.ReactNode }) => {
   }, [lastScrollY]);
 
   return (
-    <RefreshSesstion>
+    <RefreshSession>
       <DisplayNotification>
         <NavBar />
         {loaded && <NavBarMobile />}
@@ -137,7 +137,7 @@ const App = ({ children }: { children: React.ReactNode }) => {
 
         {!isVisiable && <FloatButtonGroup />}
       </DisplayNotification>
-    </RefreshSesstion>
+    </RefreshSession>
   );
 };
 

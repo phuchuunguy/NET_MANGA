@@ -13,12 +13,23 @@ import { AppDispatch, RootState } from "@/store/store";
 import { useSession } from "next-auth/react";
 import { useParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
-import { DashOutlined, LikeFilled, LikeOutlined } from "@ant-design/icons";
+import {
+  DashOutlined,
+  LikeFilled,
+  LikeOutlined,
+  MessageOutlined,
+} from "@ant-design/icons";
 import { Button, Dropdown, MenuProps, message } from "antd";
 import { useState } from "react";
 import PopoverUserLikeComment from "./PopoverListUserLikeComment";
 
-const CommentActions = ({ comment }: any) => {
+const CommentActions = ({
+  comment,
+  onReply,
+}: {
+  comment: any;
+  onReply?: () => void;
+}) => {
   const { data: sesstion } = useSession();
   const dispatch: AppDispatch = useDispatch();
   const params = useParams();
@@ -127,6 +138,16 @@ const CommentActions = ({ comment }: any) => {
 
   return (
     <div className="flex gap-2">
+      {onReply && (
+        <Button
+          onClick={onReply}
+          type="text"
+          size="small"
+          icon={<MessageOutlined />}
+        >
+          Trả lời
+        </Button>
+      )}
       <PopoverUserLikeComment comment={comment}>
         {comment?.liked_by_users?.some(
           (user: any) => user.userId === sesstion?.user?.id

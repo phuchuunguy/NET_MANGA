@@ -27,7 +27,10 @@ const API_PATH = "/api/mangadex";
 const COVER_BASE = "/api/mangadex-cover?path=";
 const API_KEYWORD = "endpoint";
 const DEFAULT_LANGUAGE: string = "vi";
-const browserCache = new Map<string, unknown>();
+const BROWSER_CACHE_LIMIT = 200;
+const CHAPTER_PREFETCH_LIMIT = 40;
+const browserCache = new Map<string, Promise<unknown>>();
+const chapterPrefetches = new Map<string, Promise<void>>();
 
 function localizeQuery(endpoint: string, params: URLSearchParams) {
   params.set(API_KEYWORD, endpoint);
@@ -36,17 +39,31 @@ function localizeQuery(endpoint: string, params: URLSearchParams) {
 
 async function mangaDexFetch<T>(endpoint: string, params = new URLSearchParams()): Promise<T> {
   const url = localizeQuery(endpoint, params);
-  if (browserCache.has(url)) return browserCache.get(url) as T;
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(`MangaDex ${response.status}: ${message}`);
+  const cached = browserCache.get(url);
+  if (cached) return cached as Promise<T>;
+
+  const request = (async () => {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(`MangaDex ${response.status}: ${message}`);
+    }
+    return response.json() as Promise<T>;
+  })();
+
+  browserCache.set(url, request);
+  if (browserCache.size > BROWSER_CACHE_LIMIT) {
+    browserCache.delete(browserCache.keys().next().value!);
   }
-  const result = await response.json() as T;
-  browserCache.set(url, result);
-  return result;
+
+  try {
+    return await request;
+  } catch (error) {
+    if (browserCache.get(url) === request) browserCache.delete(url);
+    throw error;
+  }
 }
 
 function translatedText(value?: Record<string, string> | null): string {
@@ -156,6 +173,10 @@ export async function getMangaById(id: string) {
   return mapManga(result.data);
 }
 
+export async function prefetchManga(id: string): Promise<void> {
+  await getMangaById(id);
+}
+
 export async function getMangaChapters(id: string, options: { offset?: number; limit?: number } = {}) {
   const params = new URLSearchParams();
   params.set("limit", String(options.limit ?? 500));
@@ -178,8 +199,9 @@ export async function getMangaChapters(id: string, options: { offset?: number; l
 
 export async function getChapterPages(id: string): Promise<{ chapter: Record<string, any>; imageUrls: string[] }> {
   const chapter = await mangaDexFetch<ChapterPageData>(`at-home/server/${encodeURIComponent(id)}`);
-  const files = chapter.chapter.data?.length ? chapter.chapter.data : chapter.chapter.dataSaver;
-  const quality = chapter.chapter.data?.length ? "data" : "data-saver";
+  const useDataSaver = chapter.chapter.dataSaver?.length > 0;
+  const files = useDataSaver ? chapter.chapter.dataSaver : chapter.chapter.data;
+  const quality = useDataSaver ? "data-saver" : "data";
   return {
     chapter: {
       id,
@@ -188,6 +210,40 @@ export async function getChapterPages(id: string): Promise<{ chapter: Record<str
     },
     imageUrls: files.map((file) => `${chapter.baseUrl}/${quality}/${chapter.chapter.hash}/${file}`),
   };
+}
+
+export async function prefetchChapter(id: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  const cachedPrefetch = chapterPrefetches.get(id);
+  if (cachedPrefetch) return cachedPrefetch;
+
+  const prefetch = (async () => {
+    const [chapterPages] = await Promise.all([
+      getChapterPages(id),
+      mangaDexFetch(`chapter/${encodeURIComponent(id)}`),
+    ]);
+    const firstPageUrl = chapterPages.imageUrls[0];
+    if (!firstPageUrl) return;
+
+    await new Promise<void>((resolve) => {
+      const image = new window.Image();
+      image.onload = () => resolve();
+      image.onerror = () => resolve();
+      image.src = firstPageUrl;
+    });
+  })();
+
+  chapterPrefetches.set(id, prefetch);
+  if (chapterPrefetches.size > CHAPTER_PREFETCH_LIMIT) {
+    chapterPrefetches.delete(chapterPrefetches.keys().next().value!);
+  }
+
+  try {
+    await prefetch;
+  } catch (error) {
+    if (chapterPrefetches.get(id) === prefetch) chapterPrefetches.delete(id);
+    throw error;
+  }
 }
 
 export async function getTags() {

@@ -10,18 +10,37 @@ import {
 } from "../lib/types";
 import { v4 as uuidv4 } from "uuid";
 
+const formatCommentRows = (rows: any[]) =>
+  rows.map((row) => ({
+    ...row,
+    liked_by_users: row.liked_by_users
+      ? row.liked_by_users.split(",").map((item: string) => {
+          const [userId, userName, avatar] = item.split(";");
+          return { userId, userName, avatar };
+        })
+      : [],
+  }));
+
 export const handleGetComments = async (rawData: rawDataGetComments) => {
   const { comicSlug, limit, page, sort } = rawData;
 
-  const offset = (parseInt(page) - 1) * parseInt(limit);
+  const parsedLimit = Number.parseInt(limit, 10);
+  const parsedPage = Number.parseInt(page, 10);
+  const safeLimit = Number.isFinite(parsedLimit)
+    ? Math.max(1, Math.min(parsedLimit, 50))
+    : 10;
+  const safePage = Number.isFinite(parsedPage) ? Math.max(parsedPage, 1) : 1;
+  const offset = (safePage - 1) * safeLimit;
+  const order = sort === "asc" ? "ASC" : "DESC";
 
   try {
-    const sql_select_by_page = `
-      SELECT 
+    const sql_select_roots = `
+      SELECT
           c.id AS comment_id,
           c.content,
           c.user_id,
           c.chapter,
+          c.parent_comment_id,
           c.is_spam,
           c.created_at,
           r.name AS role_name,
@@ -30,51 +49,94 @@ export const handleGetComments = async (rawData: rawDataGetComments) => {
           v.nickname AS nickname,
           v.level as vip_level,
           COUNT(l.id) AS like_count,
-          GROUP_CONCAT(DISTINCT CONCAT(l.user_id, ';', u_liker.name, ';', u.avatar)) AS liked_by_users
+          GROUP_CONCAT(DISTINCT CONCAT(l.user_id, ';', u_liker.name, ';', u_liker.avatar)) AS liked_by_users
       FROM comments c
       JOIN users u ON c.user_id = u.id
       JOIN roles r ON u.role_id = r.id
       JOIN vip_levels v ON u.vip_level_id = v.id
       LEFT JOIN likes l ON c.id = l.comment_id
       LEFT JOIN users u_liker ON l.user_id = u_liker.id
-      WHERE c.comic_slug = '${comicSlug}' and c.is_deleted = 0
-      GROUP BY c.id, c.content, c.created_at, u.name, c.user_id
-      ORDER BY c.created_at ${sort}
-      LIMIT ${limit} OFFSET ${offset};
+      WHERE c.comic_slug = ? AND c.is_deleted = 0
+        AND c.parent_comment_id IS NULL
+      GROUP BY c.id, c.content, c.user_id, c.chapter, c.parent_comment_id,
+        c.is_spam, c.created_at, r.name, u.avatar, u.name, v.nickname, v.level
+      ORDER BY c.created_at ${order}, c.id ${order}
+      LIMIT ? OFFSET ?
     `;
 
-    const sql_select_total = `
-      Select count(*) as total from comments
-      where comic_slug = '${comicSlug}' and is_deleted = 0
-    `;
-
-    const [rows]: any = await connection.promise().query(sql_select_by_page);
-    const [rows_total]: any = await connection
+    const [rootRows]: any = await connection
       .promise()
-      .query(sql_select_total);
+      .query(sql_select_roots, [comicSlug, safeLimit, offset]);
+    const [rootCountRows]: any = await connection.promise().query(
+      `SELECT COUNT(*) AS total FROM comments
+       WHERE comic_slug = ? AND is_deleted = 0 AND parent_comment_id IS NULL`,
+      [comicSlug]
+    );
+    const [allCountRows]: any = await connection.promise().query(
+      `SELECT COUNT(*) AS total FROM comments
+       WHERE comic_slug = ? AND is_deleted = 0`,
+      [comicSlug]
+    );
 
-    const likedByUsers = rows.map((row: any) => {
-      if (!row.liked_by_users) return [];
-      const likedByUsers = row.liked_by_users?.split(",")?.map((item: any) => {
-        const [userId, userName, avatar] = item.split(";");
-        return { userId, userName, avatar };
-      });
-      return likedByUsers;
+    const rootIds = rootRows.map((row: any) => row.comment_id);
+    let replies: any[] = [];
+    if (rootIds.length > 0) {
+      const sql_select_replies = `
+      SELECT
+          c.id AS comment_id,
+          c.content,
+          c.user_id,
+          c.comic_slug,
+          c.chapter,
+          c.parent_comment_id,
+          c.is_spam,
+          c.created_at,
+          r.name AS role_name,
+          u.avatar AS user_avatar,
+          u.name AS user_name,
+          v.nickname AS nickname,
+          v.level AS vip_level,
+          COUNT(l.id) AS like_count,
+          GROUP_CONCAT(DISTINCT CONCAT(l.user_id, ';', u_liker.name, ';', u_liker.avatar)) AS liked_by_users
+      FROM comments c
+      JOIN users u ON c.user_id = u.id
+      JOIN roles r ON u.role_id = r.id
+      JOIN vip_levels v ON u.vip_level_id = v.id
+      LEFT JOIN likes l ON c.id = l.comment_id
+      LEFT JOIN users u_liker ON l.user_id = u_liker.id
+      WHERE c.parent_comment_id IN (${rootIds.map(() => "?").join(",")})
+        AND c.comic_slug = ?
+        AND c.is_deleted = 0
+      GROUP BY c.id, c.content, c.user_id, c.comic_slug, c.chapter,
+        c.parent_comment_id, c.is_spam, c.created_at, r.name, u.avatar,
+        u.name, v.nickname, v.level
+      ORDER BY c.created_at ASC, c.id ASC
+      `;
+      const [replyRows]: any = await connection
+        .promise()
+        .query(sql_select_replies, [...rootIds, comicSlug]);
+      replies = formatCommentRows(replyRows);
+    }
+
+    const repliesByParent = new Map<string, any[]>();
+    replies.forEach((reply) => {
+      const parentReplies = repliesByParent.get(reply.parent_comment_id) ?? [];
+      parentReplies.push(reply);
+      repliesByParent.set(reply.parent_comment_id, parentReplies);
     });
 
-    const finalData = rows.map((row: any, index: number) => {
-      return {
-        ...row,
-        liked_by_users: likedByUsers[index],
-      };
-    });
+    const finalData = formatCommentRows(rootRows).map((comment) => ({
+      ...comment,
+      replies: repliesByParent.get(comment.comment_id) ?? [],
+    }));
 
     return {
       status: "success",
       message: "Lấy thông tin bình luận thành công!",
       data: {
         items: finalData,
-        totalItems: rows_total[0].total,
+        totalItems: rootCountRows[0].total,
+        totalComments: allCountRows[0].total,
       },
     };
   } catch (error) {
@@ -85,21 +147,53 @@ export const handleGetComments = async (rawData: rawDataGetComments) => {
 
 export const handleCreateComment = async (rawData: rawDataCreateComment) => {
   try {
-    const { userId, content, comicSlug, chapter, comicName } = rawData;
-
+    const {
+      userId,
+      content,
+      comicSlug,
+      chapter,
+      comicName,
+      parentCommentId,
+    } = rawData;
     const id = uuidv4();
 
-    const sql_insert = `
-      Insert into comments (id, user_id, content, comic_slug, chapter, comic_name)
-      values (
-        '${id}', '${userId}', '${content}',
-        '${comicSlug}', '${chapter ?? ""}', '${comicName}'
-      )
-    `;
+    if (parentCommentId) {
+      const [parentRows]: any = await connection.promise().query(
+        `SELECT id, comic_slug, parent_comment_id, is_deleted
+         FROM comments WHERE id = ? LIMIT 1`,
+        [parentCommentId]
+      );
+      const parent = parentRows[0];
 
-    const response: any = await connection.promise().query(sql_insert);
+      if (
+        !parent ||
+        parent.is_deleted ||
+        parent.comic_slug !== comicSlug ||
+        parent.parent_comment_id !== null
+      ) {
+        return {
+          status: "error",
+          message: "Không thể trả lời bình luận này.",
+        };
+      }
+    }
 
-    if (response?.[0]?.affectedRows === 0) {
+    const [response]: any = await connection.promise().query(
+      `INSERT INTO comments
+        (id, user_id, content, comic_slug, chapter, comic_name, parent_comment_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        userId,
+        content.trim(),
+        comicSlug,
+        chapter ?? "",
+        comicName,
+        parentCommentId ?? null,
+      ]
+    );
+
+    if (response?.affectedRows === 0) {
       return {
         status: "error",
         message: "Tạo bình luận thất bại!",
@@ -120,12 +214,25 @@ export const handleDeleteComment = async (rawData: rawDataDeleteComment) => {
   const { commentId, userId } = rawData;
 
   try {
-    const sql_delete = `
-      UPDATE comments set is_deleted = 1
-      where id = '${commentId}' and user_id = '${userId}'
-    `;
+    const [ownedComments]: any = await connection
+      .promise()
+      .query(
+        "SELECT id FROM comments WHERE id = ? AND user_id = ? AND is_deleted = 0 LIMIT 1",
+        [commentId, userId]
+      );
 
-    const response: any = await connection.promise().query(sql_delete);
+    if (ownedComments.length === 0) {
+      return {
+        status: "error",
+        message: "Xóa bình luận thất bại!",
+      };
+    }
+
+    const [response]: any = await connection.promise().query(
+      `UPDATE comments SET is_deleted = 1
+       WHERE (id = ? AND user_id = ?) OR parent_comment_id = ?`,
+      [commentId, userId, commentId]
+    );
 
     if (response?.[0]?.affectedRows === 0) {
       return {

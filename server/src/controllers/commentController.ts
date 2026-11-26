@@ -29,6 +29,13 @@ export const getComments = async (
       });
     }
 
+    if (sort !== "asc" && sort !== "desc") {
+      return res.status(400).json({
+        status: "error",
+        message: "Sort must be asc or desc!",
+      });
+    }
+
     const response = await handleGetComments(req.query as rawDataGetComments);
 
     return res.status(200).json(response);
@@ -43,12 +50,22 @@ export const createComment = async (
   res: Response
 ): Promise<any> => {
   try {
-    const { userId, content, comicSlug, comicName } = req.body;
+    const { userId, content, comicSlug, comicName, parentCommentId } = req.body;
 
-    if (!userId || !content || !comicSlug || !comicName) {
+    if (
+      !userId ||
+      typeof content !== "string" ||
+      !content.trim() ||
+      !comicSlug ||
+      !comicName ||
+      (parentCommentId !== undefined &&
+        parentCommentId !== null &&
+        typeof parentCommentId !== "string")
+    ) {
       return res.status(400).json({
         status: "error",
-        message: "User ID, Content, ComicSlug and ComicName are required!",
+        message:
+          "User ID, Content, ComicSlug and ComicName are required, with a valid parent comment ID if replying!",
       });
     }
 

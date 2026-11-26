@@ -10,13 +10,27 @@ import adminRouter from "./routes/adminRouter";
 import connectMongoDB from "./database/mongodb";
 import initSocketIO from "./lib/socket";
 
+dotenv.config();
+
+const allowedOrigins = (process.env.CORS_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const localhostOrigin = allowedOrigins.find((origin) =>
+  /^http:\/\/localhost(?::\d+)?$/.test(origin)
+);
+
+if (localhostOrigin) {
+  allowedOrigins.push(localhostOrigin.replace("localhost", "127.0.0.1"));
+}
+
 const app: Express = express();
 const port = process.env.PORT || 8080;
 
 const server = http.createServer(app);
 const io = require("socket.io")(server, {
   cors: {
-    origin: process.env.CORS_ORIGIN,
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
   },
 });
@@ -24,14 +38,11 @@ const io = require("socket.io")(server, {
 // check connect database
 connectMongoDB();
 
-// config .env
-dotenv.config();
-
 // config cors
 
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN,
+    origin: allowedOrigins,
     optionsSuccessStatus: 200,
     credentials: true,
   })

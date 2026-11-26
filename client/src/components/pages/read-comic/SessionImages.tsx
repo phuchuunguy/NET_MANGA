@@ -10,7 +10,7 @@ const SessionImage = ({ item }: any) => {
       <Image.PreviewGroup>
         {item?.imageUrls?.map((imageUrl: string, index: number) => (
           <Image
-            loading="lazy"
+            loading={index === 0 ? "eager" : "lazy"}
             key={index}
             style={{
               width: width > 1024 ? "720px" : "100%",

@@ -6,7 +6,8 @@ import SessionImage from "@/components/pages/read-comic/SessionImages";
 import SesstionControls from "@/components/pages/read-comic/SesstionControls";
 import SkeletonReadPage from "@/components/skeleton/SkeletonReadPage";
 import {
-  fetchComicInfo,
+  fetchComicChapters,
+  fetchComicSummary,
   fetchImageComic,
 } from "@/store/asyncThunk/comicAsyncThunk";
 import { AppDispatch, RootState } from "@/store/store";
@@ -28,7 +29,9 @@ const ReadComic = () => {
   );
   const { savingHistory } = useSelector((state: RootState) => state.system);
   const { data: session }: any = useSession();
-  const { items } = useSelector((state: RootState) => state.comic.comicInfo);
+  const { items, loading: infoLoading } = useSelector(
+    (state: RootState) => state.comic.comicInfo
+  );
   const { width } = useSelector((state: RootState) => state.system);
   const breadCrumb = [
     { title: <Link href="/">Trang chủ</Link> },
@@ -39,11 +42,23 @@ const ReadComic = () => {
 
   useEffect(() => {
     const handleInit = async () => {
-      const [resInfo, resImages] = await Promise.all([
-        dispatch(fetchComicInfo({ slug: params?.slug as string })),
-        dispatch(fetchImageComic({ id: params?.id as string })),
-      ]);
+      const summaryPromise = dispatch(
+        fetchComicSummary({ slug: params?.slug as string })
+      );
+      const imagesPromise = dispatch(
+        fetchImageComic({ id: params?.id as string })
+      );
 
+      void summaryPromise.then((result) => {
+        if (result.meta.requestStatus === "fulfilled") {
+          void dispatch(fetchComicChapters({ slug: params?.slug as string }));
+        }
+      });
+
+      const [resInfo, resImages] = await Promise.all([
+        summaryPromise,
+        imagesPromise,
+      ]);
       const infoPayload = resInfo.payload as
         | { status?: string; data?: { item?: any } }
         | undefined;
@@ -52,7 +67,9 @@ const ReadComic = () => {
         | undefined;
 
       if (
+        resInfo.meta.requestStatus === "fulfilled" &&
         infoPayload?.status === "success" &&
+        resImages.meta.requestStatus === "fulfilled" &&
         imagesPayload?.status === "success" &&
         savingHistory
       ) {
@@ -110,11 +127,11 @@ const ReadComic = () => {
     }
   };
 
-  if (loading) {
+  if (loading || infoLoading) {
     return <SkeletonReadPage width={width} />;
   }
 
-  if (!item || !items) {
+  if (!item || !items || items.id !== params?.slug) {
     return <EmptyData description="Chương hiện tại đang xem chưa có dữ liệu!" />;
   }
 

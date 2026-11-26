@@ -12,6 +12,7 @@ export interface IComment {
     liked_by_users?: any[];
   }[];
   totalItems: number;
+  totalComments: number;
   loading: boolean;
   currentPage?: string;
   commentIdEdit?: string;
@@ -22,6 +23,7 @@ export interface IComment {
 const initialState: IComment = {
   items: [],
   totalItems: 0,
+  totalComments: 0,
   loading: false,
   commentIdEdit: "",
   currentPage: "1",
@@ -55,6 +57,8 @@ export const commentSlice = createSlice({
     builder.addCase(getComments.fulfilled, (state, action) => {
       state.items = action.payload?.data?.items ?? [];
       state.totalItems = action.payload?.data?.totalItems ?? 0;
+      state.totalComments =
+        action.payload?.data?.totalComments ?? action.payload?.data?.totalItems ?? 0;
       state.loading = false;
     });
     builder.addCase(getComments.rejected, (state) => {

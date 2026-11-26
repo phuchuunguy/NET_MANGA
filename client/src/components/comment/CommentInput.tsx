@@ -15,7 +15,17 @@ import { setIsScroll } from "@/store/slices/commentSlice";
 
 const { TextArea } = Input;
 
-const CommentInput = () => {
+interface CommentInputProps {
+  parentCommentId?: string;
+  replyToName?: string;
+  onCreated?: () => void;
+}
+
+const CommentInput = ({
+  parentCommentId,
+  replyToName,
+  onCreated,
+}: CommentInputProps) => {
   const [value, setValue] = useState("");
   const dispatch: AppDispatch = useDispatch();
   const params = useParams();
@@ -23,7 +33,9 @@ const CommentInput = () => {
   const router = useRouter();
   const { data: sesstion } = useSession();
   const [loading, setLoading] = useState(false);
-  const { sort } = useSelector((state: RootState) => state.comment);
+  const { sort, currentPage } = useSelector(
+    (state: RootState) => state.comment
+  );
   const { item } = useSelector((state: RootState) => state.comic.imagesComic);
   const { items } = useSelector((state: RootState) => state.comic.comicInfo);
 
@@ -50,34 +62,38 @@ const CommentInput = () => {
         comicSlug: params.slug as string,
         comicName: items?.name,
         chapter: chapterName,
+        parentCommentId,
       })
     );
     setLoading(false);
 
     if (response.payload?.status === "success") {
-      message.success("Ting! Bình luận của bạn đã cập bến an toàn 😎");
+      message.success(
+        parentCommentId
+          ? "Đã gửi câu trả lời!"
+          : "Ting! Bình luận của bạn đã cập bến an toàn 😎"
+      );
       setValue("");
 
-      // reset query
-      router.replace(window.location.pathname);
+      if (!parentCommentId) {
+        router.replace(window.location.pathname);
+      }
 
-      // turn on scroll
       dispatch(setIsScroll(true));
 
-      // get comments
       dispatch(
         getComments({
           comicSlug: params.slug as string,
           limit: 10,
-          page: "1",
+          page: parentCommentId ? (currentPage as string) : "1",
           sort: sort as "asc" | "desc",
         })
       );
 
-      // emit socket
       socket.emit("new-comment", {
         slug: params?.slug,
       });
+      onCreated?.();
     } else {
       message.error("Có lỗi xảy ra! Vui lòng thử lại sau  🥺");
     }
@@ -88,8 +104,12 @@ const CommentInput = () => {
       <TextArea
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Bạn đang suy nghĩ gì thế ..."
-        autoSize={{ minRows: 3, maxRows: 5 }}
+        placeholder={
+          replyToName
+            ? `Trả lời ${replyToName}...`
+            : "Bạn đang suy nghĩ gì thế ..."
+        }
+        autoSize={{ minRows: parentCommentId ? 2 : 3, maxRows: 5 }}
       />
       <Button
         onClick={handleCreateComment}
@@ -98,7 +118,7 @@ const CommentInput = () => {
         variant="solid"
         style={{ display: "flex", margin: "12px 0 0 auto" }}
       >
-        Bình luận
+        {parentCommentId ? "Gửi trả lời" : "Bình luận"}
       </Button>
     </>
   );

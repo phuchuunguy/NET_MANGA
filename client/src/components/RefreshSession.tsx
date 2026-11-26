@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 
-const RefreshSesstion = ({ children }: { children: React.ReactNode }) => {
+const RefreshSession = ({ children }: { children: React.ReactNode }) => {
   const { data: session, update }: any = useSession();
   const dispatch: AppDispatch = useDispatch();
   const pathname = usePathname();
@@ -37,4 +37,4 @@ const RefreshSesstion = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-export default RefreshSesstion;
+export default RefreshSession;

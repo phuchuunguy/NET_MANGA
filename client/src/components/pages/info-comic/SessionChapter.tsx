@@ -1,18 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ReadOutlined } from "@ant-design/icons";
-import { Divider, Empty, Input, Pagination } from "antd";
+import { Divider, Empty, Input, Pagination, Skeleton } from "antd";
 import { useParams } from "next/navigation";
+import { useEffect } from "react";
 import ChapterList from "./ChapterList";
 
 const quantity = 24;
+const EMPTY_CHAPTERS: any[] = [];
 
-const SessionChapter = ({ data }: any) => {
-  const chaptersData = data?.chapters?.[0]?.server_data;
-  const [chapters, setChapters] = useState(chaptersData?.slice(0, quantity));
+const SessionChapter = ({ data, loading = false }: any) => {
+  const chapterList = data?.chapters?.[0]?.server_data;
+  const chaptersData = useMemo(
+    () => chapterList ?? EMPTY_CHAPTERS,
+    [chapterList]
+  );
+  const [chapters, setChapters] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const params = useParams();
+
+  useEffect(() => {
+    setChapters(chaptersData.slice(0, quantity));
+    setCurrentPage(1);
+  }, [chaptersData]);
 
   const handlePagination = (page: number) => {
     setCurrentPage(page);
@@ -38,7 +49,9 @@ const SessionChapter = ({ data }: any) => {
         <ReadOutlined className="mr-2" />
         Danh sách chương
       </Divider>
-      {chaptersData?.length > 0 ? (
+      {loading ? (
+        <Skeleton active paragraph={{ rows: 4 }} />
+      ) : chaptersData.length > 0 ? (
         <>
           <Input
             onChange={(e) => handleSearchChapter(e.target.value)}
